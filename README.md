@@ -111,7 +111,7 @@ Content-Type: multipart/form-data
 **ตัวอย่าง**
 
 ```bash
-curl -F image=@invoice.pdf -F format=md http://localhost:3000/ocr
+curl -H "Authorization: Bearer $API_KEY" -F image=@invoice.pdf -F format=md http://localhost:3000/ocr
 ```
 
 ```json
@@ -126,6 +126,7 @@ curl -F image=@invoice.pdf -F format=md http://localhost:3000/ocr
 |:--:|:--|
 | `200` | สำเร็จ |
 | `400` | ไม่มีฟิลด์ `image` หรือ `format` ไม่ถูกต้อง |
+| `401` | ไม่มี header `Authorization: Bearer <API_KEY>` หรือ key ไม่ถูกต้อง |
 | `413` | ไฟล์ใหญ่เกิน 50 MB |
 | `500` | AksonOCR ทำงานผิดพลาด (มีข้อความ error แนบมา) |
 
@@ -139,6 +140,7 @@ curl -F image=@invoice.pdf -F format=md http://localhost:3000/ocr
 |:--|:--|:--|
 | `PORT` | `3000` | พอร์ตที่เซิร์ฟเวอร์ฟัง |
 | `AKSONOCR_PATH` | `aksonocr` | ตำแหน่งโปรแกรม AksonOCR ถ้าไม่อยู่ใน `PATH` |
+| `API_KEY` | _(ว่าง)_ | key ที่ `POST /ocr` ต้องส่งมาใน `Authorization: Bearer` ถ้าว่างจะเปิดให้ทุกคนใช้ (ใช้ตอน dev เท่านั้น) สร้างด้วย `openssl rand -hex 32` |
 
 ```bash
 PORT=8080 go run .   # override ชั่วคราวโดยไม่ต้องแก้ไฟล์
@@ -214,6 +216,7 @@ sudo install -o root -g root -m 755 /tmp/plugin-ocr /usr/local/bin/plugin-ocr
 PORT=3000
 AKSONOCR_PATH=/opt/plugin-ocr/venv/bin/aksonocr
 HF_HOME=/opt/plugin-ocr/hf-cache
+API_KEY=<ผลจาก openssl rand -hex 32>
 ```
 
 ```bash

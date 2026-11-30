@@ -3,10 +3,39 @@ package main
 import (
 	"image"
 	"image/png"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/gofiber/fiber/v2"
 )
+
+func TestRequireKey(t *testing.T) {
+	app := fiber.New()
+	app.Post("/", requireKey, func(c *fiber.Ctx) error { return c.SendString("ok") })
+	status := func(auth string) int {
+		req := httptest.NewRequest("POST", "/", nil)
+		if auth != "" {
+			req.Header.Set("Authorization", auth)
+		}
+		res, err := app.Test(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.StatusCode
+	}
+	t.Setenv("API_KEY", "s3cret")
+	for auth, want := range map[string]int{"": 401, "Bearer wrong": 401, "s3cret": 401, "Bearer s3cret": 200} {
+		if got := status(auth); got != want {
+			t.Errorf("%q: got %d, want %d", auth, got, want)
+		}
+	}
+	t.Setenv("API_KEY", "")
+	if got := status(""); got != 200 {
+		t.Errorf("no API_KEY should be open, got %d", got)
+	}
+}
 
 func size(t *testing.T, path string) image.Point {
 	f, err := os.Open(path)

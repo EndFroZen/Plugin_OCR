@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/subtle"
 	_ "embed"
 	"image"
 	_ "image/gif"
@@ -113,11 +114,24 @@ func loadEnv(path string) {
 	}
 }
 
+// requireKey rejects requests without "Authorization: Bearer $API_KEY". No API_KEY = open (local dev only).
+func requireKey(c *fiber.Ctx) error {
+	key := os.Getenv("API_KEY")
+	got, ok := strings.CutPrefix(c.Get("Authorization"), "Bearer ")
+	if key != "" && (!ok || subtle.ConstantTimeCompare([]byte(got), []byte(key)) != 1) {
+		return fiber.NewError(fiber.StatusUnauthorized, "invalid or missing API key")
+	}
+	return c.Next()
+}
+
 func main() {
 	loadEnv(".env")
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "3000"
+	}
+	if os.Getenv("API_KEY") == "" {
+		log.Println("WARNING: API_KEY not set, POST /ocr is open to anyone")
 	}
 
 	app := fiber.New(fiber.Config{BodyLimit: 50 << 20}) // 50 MB
@@ -138,7 +152,7 @@ func main() {
 	})
 
 	// POST /ocr  multipart: image=<image or pdf>, format=md|text|json (default md)
-	app.Post("/ocr", func(c *fiber.Ctx) error {
+	app.Post("/ocr", requireKey, func(c *fiber.Ctx) error {
 		file, err := c.FormFile("image")
 		if err != nil {
 			return fiber.NewError(fiber.StatusBadRequest, "missing form file 'image'")

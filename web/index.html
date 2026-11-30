@@ -26,7 +26,7 @@
     <summary class="cursor-pointer list-none rounded-full border border-navy/20 bg-white/60 px-4 py-1.5 text-sm font-medium text-navy backdrop-blur hover:bg-white">API</summary>
     <div class="absolute right-0 z-10 mt-2 w-[min(26rem,calc(100vw-3rem))] rounded-xl bg-slate-900 p-4 text-xs text-slate-100 shadow-xl">
       <p class="mb-2 text-slate-300"><code>POST /ocr</code> · multipart: <code>image</code>, <code>format</code> = md | text | json</p>
-      <pre class="overflow-x-auto"><code>curl -F image=@doc.pdf -F format=md <span class="origin">http://localhost:3000</span>/ocr</code></pre>
+      <pre class="overflow-x-auto"><code>curl -H "Authorization: Bearer $API_KEY" -F image=@doc.pdf -F format=md <span class="origin">http://localhost:3000</span>/ocr</code></pre>
     </div>
   </details>
 </nav>
@@ -41,6 +41,7 @@
     <input type="file" name="image" accept="image/*,application/pdf" required class="absolute inset-0 cursor-pointer opacity-0">
     <span id="fn"><b class="text-navy">เลือกไฟล์</b> หรือลากมาวางที่นี่ · รูปภาพ / PDF</span>
   </label>
+  <input id="key" type="password" placeholder="API key" aria-label="API key" autocomplete="off" class="mt-3 w-full rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm">
   <div class="mt-3 flex gap-2">
     <select name="format" aria-label="รูปแบบผลลัพธ์" class="rounded-full border border-slate-300 bg-white px-3 text-sm text-navy"><option value="md">Markdown</option><option value="text">ข้อความล้วน</option></select>
     <button class="flex-1 rounded-full bg-navy py-2 font-medium text-white hover:bg-navy/90 disabled:opacity-50">อ่านข้อความ</button>
@@ -54,7 +55,7 @@ const f=document.getElementById('f'),s=document.getElementById('s'),out=document
 document.querySelectorAll('.origin').forEach(e=>e.textContent=location.origin);
 f.image.onchange=()=>{const x=f.image.files[0];if(x)fn.textContent='📄 '+x.name};
 f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;s.textContent='กำลังประมวลผล...';out.value='';
- try{const r=await fetch('/ocr',{method:'POST',body:new FormData(f)});
+ try{const r=await fetch('/ocr',{method:'POST',headers:{Authorization:'Bearer '+f.key.value},body:new FormData(f)});
   if(!r.ok)throw new Error(await r.text());out.value=(await r.json()).text;s.textContent='เสร็จ'}
  catch(err){s.textContent='ผิดพลาด: '+err.message}
  finally{b.disabled=false}};
