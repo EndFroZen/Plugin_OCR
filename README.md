@@ -158,7 +158,7 @@ PORT=8080 go run .   # override ชั่วคราวโดยไม่ต้
                    (TLS)                     (systemd)             (Python venv)
 ```
 
-**สเปกขั้นต่ำ** &nbsp; RAM 4 GB &nbsp;·&nbsp; Python 3 &nbsp;·&nbsp; พื้นที่ดิสก์สำหรับโมเดลจาก Hugging Face
+**สเปกขั้นต่ำ** &nbsp; RAM 4 GB &nbsp;·&nbsp; Python 3.10+ &nbsp;·&nbsp; พื้นที่ดิสก์สำหรับโมเดลจาก Hugging Face
 
 <details open>
 <summary><b>1 &nbsp; สร้าง user สำหรับ service</b></summary>
@@ -171,14 +171,15 @@ sudo useradd --system --create-home --home-dir /opt/plugin-ocr --shell /usr/sbin
 <details open>
 <summary><b>2 &nbsp; ติดตั้ง AksonOCR</b></summary>
 
-ติดตั้งลง virtualenv ของ user `ocr` ตามวิธีของ AksonOCR
+ใช้ [AksonOCR-Lite](https://github.com/Remtir/AksonOCR-Lite) (ต้องมี Python 3.10+ ไม่ต้องลง PyTorch หรือ system package เพิ่ม) ติดตั้งจาก GitHub ลง virtualenv ของ user `ocr`
 
 ```bash
+sudo apt install -y python3-venv git
 sudo -u ocr python3 -m venv /opt/plugin-ocr/venv
-sudo -u ocr /opt/plugin-ocr/venv/bin/pip install <แพ็กเกจ AksonOCR>
+sudo -u ocr /opt/plugin-ocr/venv/bin/pip install git+https://github.com/Remtir/AksonOCR-Lite
 ```
 
-ทดสอบหนึ่งรอบ (ครั้งแรกจะดาวน์โหลดโมเดล)
+ทดสอบหนึ่งรอบ (ครั้งแรกจะดาวน์โหลดโมเดลราว 330 MB จาก Hugging Face)
 
 ```bash
 sudo -u ocr HF_HOME=/opt/plugin-ocr/hf-cache \
