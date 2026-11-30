@@ -118,7 +118,16 @@ curl -H "Authorization: Bearer $API_KEY" -F image=@invoice.pdf -F format=md http
 { "text": "# ใบแจ้งหนี้\n...", "format": "md" }
 ```
 
-เมื่อขอ `format=json` จะได้ JSON ของ AksonOCR โดยตรง ประกอบด้วย `pages`, `blocks`, `lines` และ `boxes`
+เมื่อขอ `format=json` จะได้ JSON ของ AksonOCR โดยตรง ประกอบด้วย `pages`, `blocks`, `lines` และ `boxes` (พิกัดของแต่ละบรรทัด)
+
+```bash
+curl -i -H "Authorization: Bearer $API_KEY" -F image=@receipt.jpg -F format=json http://localhost:3000/ocr
+```
+
+> [!NOTE]
+> ภาพเล็กจะถูกขยายก่อน OCR พิกัดใน `boxes` จึงอ้างอิงกับภาพที่ขยายแล้ว ทุก response มี header `X-OCR-Scale` บอกอัตราขยาย ให้**หารพิกัดด้วยค่านี้**เพื่อได้พิกัดบนภาพต้นฉบับ (PDF และภาพที่ใหญ่พออยู่แล้วจะได้ `1`)
+>
+> ถ้า `pages[].rotation` ไม่ใช่ `0` แปลว่า AksonOCR หมุนหน้าก่อนอ่าน พิกัดจะอ้างอิงกับหน้าที่หมุนแล้ว (เช่น `180` ต้องแปลง `x → width − x`, `y → height − y`) ภาพที่มีข้อความน้อยมากอาจถูกตรวจทิศผิด
 
 **รหัสสถานะ**
 

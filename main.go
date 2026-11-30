@@ -41,32 +41,33 @@ const (
 )
 
 // upscale enlarges an image so its long side reaches A4 at 300 dpi.
-// Unknown formats and images already big enough are left alone.
-func upscale(path string) error {
+// Unknown formats and images already big enough are left alone (scale 1).
+// Returns the scale applied so OCR box coordinates can be mapped back to the original.
+func upscale(path string) (float64, error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return err
+		return 1, err
 	}
 	src, _, err := image.Decode(f)
 	f.Close()
 	if err != nil {
-		return nil // not a format Go can decode; let AksonOCR try it as-is
+		return 1, nil // not a format Go can decode; let AksonOCR try it as-is
 	}
 	b := src.Bounds()
 	long := max(b.Dx(), b.Dy())
 	scale := min(float64(a4LongSide)/float64(long), maxScale)
 	if scale <= 1 {
-		return nil
+		return 1, nil
 	}
 	dst := image.NewRGBA(image.Rect(0, 0, int(float64(b.Dx())*scale), int(float64(b.Dy())*scale)))
 	draw.CatmullRom.Scale(dst, dst.Bounds(), src, b, draw.Src, nil)
 
 	out, err := os.Create(path)
 	if err != nil {
-		return err
+		return 1, err
 	}
 	defer out.Close()
-	return png.Encode(out, dst) // PNG content under any extension: AksonOCR sniffs the bytes
+	return scale, png.Encode(out, dst) // PNG content under any extension: AksonOCR sniffs the bytes
 }
 
 // ponytail: one OCR at a time (each run loads ~1.3 GB of models); keep a persistent Python worker if throughput matters.
@@ -172,9 +173,11 @@ func main() {
 			return err
 		}
 
-		if err := upscale(path); err != nil {
+		scale, err := upscale(path)
+		if err != nil {
 			return err
 		}
+		c.Set("X-OCR-Scale", strconv.FormatFloat(scale, 'f', -1, 64)) // original px = box px / scale
 		out, err := aksonocr(path, format)
 		if err != nil {
 			return err

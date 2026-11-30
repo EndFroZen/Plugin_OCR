@@ -64,18 +64,23 @@ func writePNG(t *testing.T, path string, w, h int) {
 func TestUpscale(t *testing.T) {
 	dir := t.TempDir()
 	cases := []struct {
-		w, h int
-		want image.Point
+		w, h  int
+		want  image.Point
+		scale float64
 	}{
-		{1240, 1754, image.Pt(2480, 3508)}, // A4 at 150 dpi -> 300 dpi
-		{700, 160, image.Pt(2800, 640)},    // tiny: capped at 4x
-		{4000, 3000, image.Pt(4000, 3000)}, // already big: untouched
+		{1240, 1754, image.Pt(2480, 3508), 2}, // A4 at 150 dpi -> 300 dpi
+		{700, 160, image.Pt(2800, 640), 4},    // tiny: capped at 4x
+		{4000, 3000, image.Pt(4000, 3000), 1}, // already big: untouched
 	}
 	for _, c := range cases {
 		p := filepath.Join(dir, "x.jpg") // extension lies on purpose
 		writePNG(t, p, c.w, c.h)
-		if err := upscale(p); err != nil {
+		scale, err := upscale(p)
+		if err != nil {
 			t.Fatal(err)
+		}
+		if scale != c.scale {
+			t.Errorf("%dx%d: scale %v, want %v", c.w, c.h, scale, c.scale)
 		}
 		if got := size(t, p); got != c.want {
 			t.Errorf("%dx%d: got %v, want %v", c.w, c.h, got, c.want)
@@ -84,7 +89,7 @@ func TestUpscale(t *testing.T) {
 
 	pdf := filepath.Join(dir, "doc.pdf")
 	os.WriteFile(pdf, []byte("%PDF-1.4 not an image"), 0o644)
-	if err := upscale(pdf); err != nil {
+	if scale, err := upscale(pdf); err != nil || scale != 1 {
 		t.Fatalf("pdf should pass through untouched: %v", err)
 	}
 	if b, _ := os.ReadFile(pdf); string(b) != "%PDF-1.4 not an image" {
